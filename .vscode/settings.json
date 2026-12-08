@@ -2,6 +2,7 @@
     "chat.tools.terminal.ignoreDefaultAutoApproveRules": true,
     "chat.tools.terminal.autoApprove": {
         
+        
         "cd": true,
         "echo": true,
         "ls": true,

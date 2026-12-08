@@ -70,6 +70,40 @@ header{height:54px;border-bottom:2px solid #000;display:flex;align-items:center;
  .hidden-ui .app{height:100vh}.hidden-ui .stage{height:100vh}
 }
 @media(max-width:560px){header{height:auto;min-height:50px;flex-wrap:wrap;padding:6px}.app{padding:8px;gap:10px}.stage{min-height:300px;height:52vh}.board-wrap{width:min(100%,48vh);height:min(100%,48vh)}.top-tools{gap:4px;width:100%;justify-content:space-between}.top-tools button{padding:5px;font-size:9px;min-height:34px}.top-tools #startBtn{min-width:0}}
+body[data-theme="night"]{color:#edf1f7;background:#11141b;color-scheme:dark}
+body[data-theme="night"] header{background:#11141b;color:#edf1f7;border-color:#c3cad6}
+body[data-theme="night"] .card{background:#191e28;color:#edf1f7;border-color:#c3cad6;box-shadow:4px 4px 0 #080a0f}
+body[data-theme="night"] .card h2{border-color:#c3cad6}
+body[data-theme="night"] button,
+body[data-theme="night"] select,
+body[data-theme="night"] input[type="number"],
+body[data-theme="night"] input[type="text"],
+body[data-theme="night"] input[type="file"],
+body[data-theme="night"] input[type="color"]{background:#252c39;color:#edf1f7;border-color:#c3cad6;box-shadow:2px 2px 0 #080a0f}
+body[data-theme="night"] button:hover{background:#edf1f7;color:#11141b}
+body[data-theme="night"] .seg button.active,
+body[data-theme="night"] .primary{background:#edf1f7;color:#11141b}
+body[data-theme="night"] .primary:hover{background:#252c39;color:#edf1f7}
+body[data-theme="night"] input[type="range"],
+body[data-theme="night"] input[type="checkbox"]{accent-color:#edf1f7}
+body[data-theme="night"] .stage{background:#191e28;border-color:#c3cad6;box-shadow:4px 4px 0 #080a0f}
+body[data-theme="night"] .board,
+body[data-theme="night"] .thumb,
+body[data-theme="night"] .mini-thumb,
+body[data-theme="night"] .grid-preview-wrap{background:#f5f0df}
+body[data-theme="night"] .board,
+body[data-theme="night"] .thumb,
+body[data-theme="night"] .mini-thumb,
+body[data-theme="night"] .grid-preview-wrap,
+body[data-theme="night"] .empty-thumb{border-color:#c3cad6}
+body[data-theme="night"] .tiny,
+body[data-theme="night"] .empty-thumb{color:#a9b2c2}
+body[data-theme="night"] .status{border-color:#c3cad6}
+body[data-theme="night"] .stage.analyzing::after{background:#191e28;color:#edf1f7;border-color:#c3cad6}
+body[data-theme="night"] .stage.dragover{outline-color:#edf1f7}
+body[data-theme="night"].hidden-ui .stage{background:#11141b}
+body[data-theme="night"] .toast{background:#252c39;color:#edf1f7;box-shadow:4px 4px 0 #080a0f}
+body[data-theme="night"] hr{border-top-color:#c3cad6!important}
 </style>
 </head>
 <body>
@@ -88,8 +122,8 @@ header{height:54px;border-bottom:2px solid #000;display:flex;align-items:center;
   </section>
   <section class="card">
    <h2>DRAWING MODE</h2>
-   <div class="field"><label for="drawStyle">Drawing method</label><select id="drawStyle"><option value="photo-trace">PHOTO TRACE · COLOR MATCH</option><option value="sketch">SKETCH</option><option value="paint" selected>PAINTERLY · BRUSH STROKES</option><option value="stipple">STIPPLE</option><option value="one-line">ONE LINE</option></select><div class="tiny">PAINTERLY is selected by default. It builds an image from brush strokes.</div></div>
-   <div class="field"><label for="photoOrder">Photo trace order</label><select id="photoOrder"><option value="bands">BANDS · HERE &amp; THERE</option><option value="scatter">SCATTER · CHAOS</option><option value="interlace">INTERLACE · SWEEPS</option><option value="top">TOP TO BOTTOM</option></select></div>
+   <div class="field"><label for="drawStyle">Drawing method</label><select id="drawStyle"><option value="paint" selected>PAINTERLY · BRUSH STROKES</option></select><div class="tiny">PAINTERLY builds the image from brush strokes.</div></div>
+   <div class="field"><label for="photoOrder">Painterly stroke order</label><select id="photoOrder"><option value="bands">BANDS · HERE &amp; THERE</option><option value="scatter">SCATTER · CHAOS</option><option value="interlace">INTERLACE · SWEEPS</option><option value="top">TOP TO BOTTOM</option></select></div>
    <div class="field"><label for="paintColorMode">Painterly color</label><select id="paintColorMode"><option value="color">COLOR</option><option value="gray">GRAY · GRAPHITE</option><option value="sepia">SEPIA</option></select></div>
    <div class="field"><label for="smooth">Smoothing <output id="smoothOut">2</output></label><input id="smooth" type="range" min="0" max="6" value="2"></div>
    <div class="field"><label for="detail">Detail <output id="detailOut">40%</output></label><input id="detail" type="range" min="0" max="100" value="40"></div>
@@ -234,6 +268,10 @@ let localContrast=null,lowContrastThreshold=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function toast(text){const t=$('#toast');t.textContent=text;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',2300)}
 function setStatus(text){$('#drawStatus').textContent=text}
+function setTheme(theme){
+ document.body.dataset.theme=theme==='night'?'night':'day';
+ document.querySelector('meta[name="theme-color"]').content=theme==='night'?'#11141b':'#ffffff'
+}
 function setOutput(id,text){$('#'+id).textContent=text}
 function updateRangeOutputs(){
  setOutput('smoothOut',$('#smooth').value);setOutput('detailOut',$('#detail').value+'%');setOutput('minLengthOut',$('#minLength').value+' px');
@@ -1850,7 +1888,7 @@ function updateModeUI(){
  const hideInPaint=['smooth','detail','minLength','strokeOrder','shading','hatchSpacing','hatchDensity','toneContrast','hatchStyle','backgroundTolerance','useSubjectMask','faceLandmarks','showMask','faceFocus','showFaceBox','dotCount','pointCount','smartSpeed'];
  for(const id of hideInPaint){const el=$('#'+id),box=el&&el.closest('.field,.check');if(box)box.style.display=paint?'none':''}
  $('#paintColorMode').closest('.field').style.display=paint?'':'none';
- $('#photoOrder').closest('.field').style.display=(paint||m==='photo-trace')?'':'none'
+ $('#photoOrder').closest('.field').style.display=paint?'':'none'
 }
 function bind(){
  installCameraInput();
@@ -1902,6 +1940,7 @@ $('#cursorWobble').addEventListener('change',renderPen);
  window.addEventListener('resize',resizeCanvases);new ResizeObserver(resizeCanvases).observe(board);
  window.addEventListener('message',event=>{
    if(event.source!==window.parent||(event.origin!==location.origin&&event.origin!=='null'))return;
+   if(event.data?.type==='draw-theme'){setTheme(event.data.theme);return}
    if(event.data?.type==='draw-mode'){setModeActive(!!event.data.active);return}
    if(event.data?.type!=='draw-key'||!modeActive)return;
    const key=event.data.key;

@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Morphogen Video</title>
+<style>
+:root{font-family:"Space Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:12px;color:#000;background:#fff}
+*{box-sizing:border-box;border-radius:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;overflow-x:hidden}
+header{height:54px;border-bottom:2px solid #000;display:flex;align-items:center;justify-content:space-between;padding:6px 14px;background:#fff;position:sticky;top:0;z-index:60}
+.brand{font-weight:700;font-size:16px;letter-spacing:.08em}.brand small{font-size:10px}
+.hdr-r{display:flex;align-items:center;gap:12px;font-weight:700;font-size:10px;letter-spacing:.08em}
+button,.btn{font:inherit;font-weight:700;min-height:38px;padding:8px 14px;border:2px solid #000;background:#fff;color:#000;box-shadow:2px 2px 0 #000;cursor:pointer;letter-spacing:.03em;text-decoration:none;display:inline-flex;align-items:center}
+button:hover,.btn:hover{background:#000;color:#fff}
+#stage{position:relative;height:calc(100vh - 54px);min-height:740px;overflow:hidden;background:#fff}
+
+#drop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,86vw);padding:46px 28px 30px;border:2px dashed #000;box-shadow:6px 6px 0 #000;background:#fff;text-align:center;cursor:pointer;z-index:30;transition:transform .3s,opacity .35s,background .15s}
+#drop h1{margin:0 0 12px;font-size:20px;letter-spacing:.12em}
+#drop p{margin:6px 0;color:#444;line-height:1.5}
+#drop .tiny{font-size:10px;color:#777}
+#drop.over{background:#000;color:#fff}#drop.over p{color:#ccc}
+#drop.gone{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.9)}
+.modes{display:flex;justify-content:center;gap:14px;margin-top:18px;font-weight:700;font-size:10px;letter-spacing:.08em}
+.modes label{cursor:pointer;display:flex;align-items:center;gap:5px}
+.modes input{accent-color:#000}
+
+#hero{display:none;position:absolute;z-index:6;border:2px solid #000;box-shadow:6px 6px 0 #000;background:#111;overflow:hidden;transition:opacity .6s,transform .4s}
+#hero canvas{display:block;width:100%;height:100%}
+#heroLabel{position:absolute;left:0;right:0;bottom:0;background:#000;color:#fff;padding:5px 8px;font-weight:700;font-size:10px;letter-spacing:.08em}
+.fly{position:absolute;z-index:7;left:0;top:0;transform-origin:0 0;will-change:transform,opacity;border:1px solid #000;box-shadow:2px 2px 0 #000;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .25s}
+
+.cap{position:absolute;z-index:3;font-weight:700;font-size:9px;letter-spacing:.12em;color:#555;opacity:0;transition:opacity .5s}
+.cap.show{opacity:1}
+.film{position:absolute;z-index:3;opacity:0;transition:opacity .5s;border:2px solid #000;box-sizing:content-box;box-shadow:3px 3px 0 #000}
+.film.show{opacity:1}
+#lines{position:absolute;left:0;top:0;z-index:2;pointer-events:none}
+#lines path{fill:none;stroke-linecap:round}
+.lt{stroke:#c4c4c4;stroke-width:1.4;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .7s ease,stroke .3s}
+.lt.on{stroke-dashoffset:0}
+.lt.act{stroke:#000;stroke-width:2.2}
+.lb{stroke:#999;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .8s ease}
+.lb.on{stroke-dashoffset:0}
+
+.lane{position:absolute;z-index:4;border:2px solid #000;background:#fff;box-shadow:4px 4px 0 #000;padding:8px;display:flex;flex-direction:column;gap:6px;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}
+.lane.show{opacity:1;transform:none}
+.lh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:10px;letter-spacing:.08em}
+.lc{width:100%;object-fit:contain;background:#f5f0df;border:1px solid #000;display:block}
+.lf{font-size:10px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:6px;border:1px solid #000;flex:none}.bar i{display:block;height:100%;width:0;background:#000;transition:width .2s}
+.dot{width:8px;height:8px;border-radius:50%!important;background:#bbb;display:inline-block}
+.lane.busy .dot{background:#000;animation:pulse .6s infinite alternate}
+@keyframes pulse{to{opacity:.2}}
+
+#hud{display:none;position:absolute;left:0;right:0;z-index:8;text-align:center;font-weight:700;letter-spacing:.06em}
+#hudBar{width:min(520px,80vw);height:8px;border:2px solid #000;margin:8px auto 0}
+#hudBar i{display:block;height:100%;width:0;background:#000}
+#stage.recording #lines,#stage.recording #lanes,#stage.recording .film,#stage.recording .cap,#stage.recording #hero{visibility:hidden}
+
+#outCanvas{position:absolute;z-index:15;left:50%;top:46%;transform:translate(-50%,-50%);border:2px solid #000;box-shadow:6px 6px 0 #000;opacity:0;pointer-events:none;transition:opacity .4s;background:#f5f0df}
+#result{position:absolute;inset:0;z-index:20;background:rgba(255,255,255,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+#result.show{display:flex}
+#result video{max-height:68vh;max-width:86vw;border:2px solid #000;box-shadow:6px 6px 0 #000;background:#000}
+#result .row{display:flex;gap:12px}
+#resInfo{font-size:10px;color:#444}
+#toast{position:fixed;z-index:90;bottom:16px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:10px 14px;box-shadow:4px 4px 0 #999;display:none;font-weight:700;max-width:90vw}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">MORPHOGEN <small>· VIDEO</small></div>
+ <div class="hdr-r"><span id="status">READY</span><button id="cancel" type="button" hidden>■ CANCEL</button></div>
+</header>
+<main id="stage">
+ <div id="drop">
+  <h1>UPLOAD YOUR VIDEO</h1>
+  <p>Drop a clip here, or click to choose one</p>
+  <p class="tiny">MP4 · MOV · WEBM — first 60 seconds · protect detected people and supported animals · stays local</p>
+  <div class="modes"><label><input type="radio" name="mode" value="color" checked> PAINTERLY COLOR</label><label><input type="radio" name="mode" value="gray"> GRAY</label><label><input type="radio" name="mode" value="sepia"> SEPIA</label></div>
+ </div>
+ <div id="hero"><canvas id="heroCanvas"></canvas><div id="heroLabel"></div></div>
+ <div class="cap" id="cap1">ORIGINAL FRAMES</div>
+ <canvas id="strip" class="film"></canvas>
+ <svg id="lines" xmlns="http://www.w3.org/2000/svg"></svg>
+ <div id="lanes"></div>
+ <div class="cap" id="cap2">PAINTED FRAMES</div>
+ <canvas id="pstrip" class="film"></canvas>
+ <div id="hud"><div id="hudText"></div><div id="hudBar"><i></i></div></div>
+ <canvas id="outCanvas"></canvas>
+ <div id="result">
+  <video id="resVideo" controls loop playsinline></video>
+  <div class="row"><a id="dl" class="btn" download>↓ DOWNLOAD VIDEO</a><button id="again" type="button">PAINT ANOTHER</button></div>
+  <div id="resInfo"></div>
+ </div>
+</main>
+<input id="file" type="file" accept="video/*" hidden>
+<div id="toast"></div>
+
+<script src="./vendor/mediapipe/vision_bundle.js"></script>
+<script src="./vendor/mediabunny.js"></script>
+
+<!-- ============ PAINTER WORKER (runs off the main thread) ============ -->
+<script type="text/js-worker" id="workerSrc">
+'use strict';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const RADII=[11,6,3,1.5],CAPS=[10000,3000,4500,6000];
+function rnd(i,s){let x=(0x5eed1234^Math.imul(i+1,0x9e3779b1)^s)|0;x=Math.imul(x^x>>>16,0x7feb352d);x=Math.imul(x^x>>>15,0x846ca68b);return((x^x>>>16)>>>0)/4294967296}
+function boxBlur(src,w,h,r){
+ const tmp=new Float32Array(src.length),out=new Float32Array(src.length),inv=1/(2*r+1);
+ for(let y=0;y<h;y++){
+  const row=y*w;let s=src[row]*(r+1);
+  for(let x=1;x<=r;x++)s+=src[row+Math.min(x,w-1)];
+  for(let x=0;x<w;x++){tmp[row+x]=s*inv;s+=src[row+Math.min(x+r+1,w-1)]-src[row+Math.max(x-r,0)]}
+ }
+ for(let x=0;x<w;x++){
+  let s=tmp[x]*(r+1);
+  for(let y=1;y<=r;y++)s+=tmp[Math.min(y,h-1)*w+x];
+  for(let y=0;y<h;y++){out[y*w+x]=s*inv;s+=tmp[Math.min(y+r+1,h-1)*w+x]-tmp[Math.max(y-r,0)*w+x]}
+ }
+ return out
+}
+function strokePath(ctx,p,kx,ky){
+ const c=p.length>>1;ctx.beginPath();ctx.moveTo(p[0]*kx,p[1]*ky);
+ if(c===1)ctx.lineTo(p[0]*kx+.01,p[1]*ky);
+ else{
+  for(let k=1;k<c-1;k++)ctx.quadraticCurveTo(p[k*2]*kx,p[k*2+1]*ky,(p[k*2]+p[k*2+2])/2*kx,(p[k*2+1]+p[k*2+3])/2*ky);
+  ctx.lineTo(p[c*2-2]*kx,p[c*2-1]*ky)
+ }
+ ctx.stroke()
+}
+function makePlanes(rgba,n,mode,tone){
+ const SR=new Float32Array(n),SG=new Float32Array(n),SB=new Float32Array(n);
+ for(let i=0;i<n;i++){
+  const r=rgba[i*4],g=rgba[i*4+1],b=rgba[i*4+2],l=.2126*r+.7152*g+.0722*b;
+  const pw=clamp((l-208)/30,0,1)*clamp(1-(Math.max(r,g,b)-Math.min(r,g,b)-10)/22,0,1);
+  if(mode==='color'){SR[i]=r+(245-r)*pw;SG[i]=g+(240-g)*pw;SB[i]=b+(223-b)*pw}
+  else{const d=Math.pow(clamp((tone.p98-l)/tone.span,0,1),tone.gamma)*(1-pw);SR[i]=245+(tone.dk[0]-245)*d;SG[i]=240+(tone.dk[1]-240)*d;SB[i]=223+(tone.dk[2]-223)*d}
+ }
+ return{SR,SG,SB}
+}
+function paintPass(o){
+ const {W,H,SR,SG,SB,pctx,radii,baseT,caps,color,onLayer}=o,n=W*H,mult=[1.15,1,.85,.7],maxSteps=[14,14,12,9],err=new Float32Array(n),lumRef=new Float32Array(n);
+ let serial=0;pctx.lineCap='round';pctx.lineJoin='round';
+ for(let li=0;li<radii.length;li++){
+  const R=radii[li],br=Math.max(1,Math.round(R*.5));
+  const rR=boxBlur(boxBlur(SR,W,H,br),W,H,br),rG=boxBlur(boxBlur(SG,W,H,br),W,H,br),rB=boxBlur(boxBlur(SB,W,H,br),W,H,br);
+  const cd=pctx.getImageData(0,0,W,H).data;
+  for(let i=0;i<n;i++){const dr=rR[i]-cd[i*4],dg=rG[i]-cd[i*4+1],db=rB[i]-cd[i*4+2];err[i]=Math.sqrt(dr*dr+dg*dg+db*db);lumRef[i]=.2126*rR[i]+.7152*rG[i]+.0722*rB[i]}
+  const step=Math.max(1.2,R*.8),grid=Math.max(2,Math.round(R*(li===0?1.2:.9))),cand=[];
+  for(let cy=0;cy<H;cy+=grid)for(let cx=0;cx<W;cx+=grid){
+   const x1=Math.min(W,cx+grid),y1=Math.min(H,cy+grid);let sum=0,cnt=0,best=-1,bi=0;
+   for(let y=cy;y<y1;y++)for(let x=cx;x<x1;x++){const e=err[y*W+x];sum+=e;cnt++;if(e>best){best=e;bi=y*W+x}}
+   const mean=sum/cnt;if(mean>baseT*mult[li])cand.push({x:bi%W,y:(bi/W)|0,e:mean})
+  }
+  cand.sort((a,b)=>b.e-a.e);if(li>0&&cand.length>caps[li])cand.length=caps[li];
+  const layer=[],minSteps=li<2?3:2,fc=.8;
+  for(const c of cand){
+   const i0=c.y*W+c.x;let cr=rR[i0],cg=rG[i0],cb=rB[i0];
+   if(color){const j=(rnd(serial++,3)-.5)*10;cr=clamp(cr+j,0,255);cg=clamp(cg+j,0,255);cb=clamp(cb+j,0,255)}
+   const pts=[c.x,c.y];let x=c.x,y=c.y,ldx=0,ldy=0;
+   for(let s=1;s<=maxSteps[li];s++){
+    const xi=x|0,yi=y|0,ii=yi*W+xi;
+    if(s>minSteps){
+     const dRef=Math.hypot(rR[ii]-cd[ii*4],rG[ii]-cd[ii*4+1],rB[ii]-cd[ii*4+2]),dStroke=Math.hypot(rR[ii]-cr,rG[ii]-cg,rB[ii]-cb);
+     if(dRef<dStroke)break
+    }
+    if(xi<1||yi<1||xi>=W-1||yi>=H-1)break;
+    const gx=lumRef[ii+1]-lumRef[ii-1],gy=lumRef[ii+W]-lumRef[ii-W],gm=Math.hypot(gx,gy);
+    let dx,dy;
+    if(gm<.6){if(!ldx&&!ldy)break;dx=ldx;dy=ldy}
+    else{dx=-gy/gm;dy=gx/gm;if(ldx||ldy){if(ldx*dx+ldy*dy<0){dx=-dx;dy=-dy}dx=fc*dx+(1-fc)*ldx;dy=fc*dy+(1-fc)*ldy;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L}}
+    x+=dx*step;y+=dy*step;ldx=dx;ldy=dy;
+    if(x<0||y<0||x>=W||y>=H)break;
+    pts.push(x,y)
+   }
+   layer.push({pts:Float32Array.from(pts),color:`rgb(${cr|0},${cg|0},${cb|0})`})
+  }
+  pctx.lineWidth=2*R;for(const st of layer){pctx.strokeStyle=st.color;strokePath(pctx,st.pts,1,1)}
+  onLayer(li,layer,R)
+ }
+}
+let S=null,chain=Promise.resolve();
+onmessage=e=>{chain=chain.then(()=>handle(e.data)).catch(err=>postMessage({type:'error',message:String(err&&err.message||err)}))};
+async function handle(d){
+ if(d.type==='init'){
+  S={pw:d.pw,ph:d.ph,ow:d.ow,oh:d.oh,mode:d.mode,tone:d.tone,scale:d.scale,bg:'#f5f0df'};
+  S.sc=new OffscreenCanvas(d.pw,d.ph);S.sctx=S.sc.getContext('2d',{willReadFrequently:true});
+  S.sctx.fillStyle=S.bg;S.sctx.fillRect(0,0,d.pw,d.ph);
+  S.oc=new OffscreenCanvas(d.ow,d.oh);S.octx=S.oc.getContext('2d');
+  S.octx.fillStyle=S.bg;S.octx.fillRect(0,0,d.ow,d.oh);
+  S.mc=new OffscreenCanvas(d.maskw,d.maskh);S.mctx=S.mc.getContext('2d',{willReadFrequently:true});
+  S.fg=new OffscreenCanvas(d.pw,d.ph);S.fgx=S.fg.getContext('2d');
+  S.pv=new OffscreenCanvas(d.pvw,Math.max(2,Math.round(d.pvw*d.oh/d.ow)));S.pvx=S.pv.getContext('2d');S.pvx.imageSmoothingQuality='medium';
+  return
+ }
+ if(d.type!=='frame')return;
+ const {pw,ph,ow,oh,mode}=S,n=pw*ph,rgba=new Uint8ClampedArray(d.buffer),mask=new Uint8Array(d.maskBuffer);
+ const P=makePlanes(rgba,n,mode,S.tone);
+ const maskPixels=new Uint8ClampedArray(mask.length*4);
+ for(let i=0;i<mask.length;i++){const j=i*4;maskPixels[j]=255;maskPixels[j+1]=255;maskPixels[j+2]=255;maskPixels[j+3]=mask[i]}
+ S.mctx.putImageData(new ImageData(maskPixels,d.maskw,d.maskh),0,0);
+ S.fgx.putImageData(new ImageData(rgba,pw,ph),0,0);
+ S.fgx.globalCompositeOperation='destination-in';S.fgx.imageSmoothingEnabled=true;S.fgx.imageSmoothingQuality='high';
+ S.fgx.drawImage(S.mc,0,0,pw,ph);S.fgx.globalCompositeOperation='source-over';
+ // Repaint on a clean ground so moving subjects don't smear into earlier frames.
+ S.sctx.fillStyle=S.bg;S.sctx.fillRect(0,0,pw,ph);
+ S.octx.fillStyle=S.bg;S.octx.fillRect(0,0,ow,oh);
+ const kx=ow/pw,ky=oh/ph,o=S.octx;o.lineCap='round';o.lineJoin='round';
+ const baseT=Math.max(8,12*S.scale);
+ paintPass({W:pw,H:ph,SR:P.SR,SG:P.SG,SB:P.SB,pctx:S.sctx,radii:RADII,baseT,caps:CAPS,color:mode==='color',
+  onLayer:(li,layer,R)=>{
+   for(const st of layer){o.strokeStyle=st.color;o.lineWidth=2*R*kx;strokePath(o,st.pts,kx,ky)}
+   o.drawImage(S.fg,0,0,ow,oh);
+   S.pvx.drawImage(S.oc,0,0,S.pv.width,S.pv.height);
+   const bmp=S.pv.transferToImageBitmap();
+   postMessage({type:'preview',index:d.index,warm:d.warm,layer:li,bitmap:bmp},[bmp])
+  }});
+ let ar=0,ag=0,ab=0,c=0;for(let i=0;i<n;i+=17){ar+=P.SR[i];ag+=P.SG[i];ab+=P.SB[i];c++}
+ const blob=await S.oc.convertToBlob({type:'image/jpeg',quality:.92});
+ postMessage({type:'done',index:d.index,warm:d.warm,blob,avg:[(ar/c)|0,(ag/c)|0,(ab/c)|0]})
+}
+</script>
+
+<!-- ============ PAGE ============ -->
+<script>
+'use strict';
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s)),stage=$('#stage');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// ---- tuning knobs ----
+const MAX_SEC=60,PROC_LONG=3840,OUT_LONG=3840,OVERLAP=6,PV_W=200;
+let V=null,G={},workers=[],busy=false,resultUrl='',toastTimer=0;
+
+const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+const chunkOf=i=>Math.min(V.P-1,Math.floor(i/V.size));
+const grp=i=>Math.min(G.K-1,Math.floor(i*G.K/V.N));
+function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',3200)}
+function setStatus(t){$('#status').textContent=t}
+function seekTo(v,t){
+ return new Promise(resolve=>{let to=0;const done=()=>{clearTimeout(to);v.removeEventListener('seeked',done);resolve()};v.addEventListener('seeked',done);to=setTimeout(done,2500);v.currentTime=t})
+}
+function sizeCanvas(c,w,h){c.width=Math.round(w*G.dpr);c.height=Math.round(h*G.dpr);c.style.width=w+'px';c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(G.dpr,0,0,G.dpr,0,0);return x}
+async function buildCharacterMasks(url,vw,vh,dur,fps,N){
+ if(!window.Vision?.FilesetResolver||!window.Vision?.ImageSegmenter)throw new Error('The local MediaPipe image segmenter did not load');
+ setStatus('LOADING LOCAL CHARACTER SEGMENTER…');
+ const wasm=await Vision.FilesetResolver.forVisionTasks(new URL('./vendor/mediapipe/wasm/',document.baseURI).href);
+ const segmenter=await Vision.ImageSegmenter.createFromOptions(wasm,{baseOptions:{modelAssetPath:new URL('./models/deeplab_v3.tflite',document.baseURI).href,delegate:'CPU'},runningMode:'VIDEO',outputCategoryMask:true,outputConfidenceMasks:false});
+ const labels=segmenter.getLabels(),characterClasses=new Set(['person','bird','cat','cow','dog','horse','sheep']);
+ const characterIndices=new Set(labels.flatMap((label,index)=>characterClasses.has(label.toLowerCase())?[index]:[]));
+ if(!characterIndices.size){segmenter.close();throw new Error('The local model has no supported character categories')}
+ const video=document.createElement('video');video.muted=true;video.preload='auto';video.playsInline=true;video.src=url;
+ const masks=new Array(N),scanLong=Math.min(768,Math.max(vw,vh)),scanScale=scanLong/Math.max(vw,vh),scanW=Math.max(2,Math.round(vw*scanScale)),scanH=Math.max(2,Math.round(vh*scanScale));
+ let detected=0;
+ try{
+  await new Promise((resolve,reject)=>{video.onloadeddata=resolve;video.onerror=()=>reject(new Error('Could not decode the video for character masking'))});
+  const frame=document.createElement('canvas');frame.width=scanW;frame.height=scanH;
+  const ctx=frame.getContext('2d',{willReadFrequently:true});
+  for(let f=0;f<N;f++){
+   const t=Math.min(dur-.001,(f+.5)/fps);
+   await seekTo(video,Math.max(0,t));ctx.drawImage(video,0,0,scanW,scanH);
+   const result=segmenter.segmentForVideo(frame,Math.round((f+.5)*1000/fps));
+   try{
+    const category=result.categoryMask;
+    if(!category)throw new Error('The segmenter returned no character mask');
+    const classes=category.getAsUint8Array(),data=new Uint8Array(classes.length);
+    if(classes.length!==category.width*category.height)throw new Error('The segmenter returned an invalid character mask');
+    for(let i=0;i<classes.length;i++)if(characterIndices.has(classes[i])){data[i]=255;detected++}
+    masks[f]={width:category.width,height:category.height,data}
+   }finally{result.close()}
+   setStatus(`TRACKING CHARACTERS · ${f+1} / ${N}`);
+   await sleep(0)
+  }
+  if(!detected)throw new Error('No people or supported animals were detected; the video was not painted');
+  return masks
+ }finally{
+  video.removeAttribute('src');video.load();segmenter.close()
+ }
+}
+
+/* ---------- 1. read the video, plan the work ---------- */
+async function prepare(file,ac){
+ const url=URL.createObjectURL(file),meta=document.createElement('video');
+ meta.preload='auto';meta.muted=true;meta.playsInline=true;meta.src=url;
+ await new Promise((res,rej)=>{meta.onloadeddata=res;meta.onerror=()=>rej(new Error('Could not read this video'))});
+ const vw=meta.videoWidth,vh=meta.videoHeight,full=meta.duration;
+ if(!vw||!vh||!isFinite(full)||full<=0)throw new Error('This video format is not supported');
+ const dur=Math.min(full,MAX_SEC),fps=24,N=Math.max(2,Math.ceil(dur*fps));
+ const even=q=>Math.max(2,Math.round(q/2)*2),outL=Math.min(OUT_LONG,Math.max(vw,vh)),sc=outL/Math.max(vw,vh),ow=even(vw*sc),oh=even(vh*sc);
+ const procL=Math.min(PROC_LONG,outL),ps=procL/Math.max(vw,vh),pw=Math.max(8,Math.round(vw*ps)),ph=Math.max(8,Math.round(vh*ps));
+ const hc=$('#heroCanvas');hc.width=pw;hc.height=ph;
+ const hx=hc.getContext('2d',{willReadFrequently:true});hx.drawImage(meta,0,0,pw,ph);
+ const mode=document.querySelector('input[name=mode]:checked').value;
+ // global look from the first frame, shared by every painter so all chunks match
+ const d0=hx.getImageData(0,0,pw,ph).data,n0=pw*ph,lum=new Float32Array(n0);
+ for(let i=0;i<n0;i++)lum[i]=.2126*d0[i*4]+.7152*d0[i*4+1]+.0722*d0[i*4+2];
+ const srt=lum.slice().sort(),p2=srt[Math.floor(n0*.02)],p98=srt[Math.floor(n0*.98)];
+ const scale=clamp((p98-p2)/200,.3,1),tone={p98,span:Math.max(20,p98-p2),gamma:100/120,dk:mode==='gray'?[22,22,24]:[52,32,18]};
+ const masks=await buildCharacterMasks(url,vw,vh,dur,fps,N);
+ meta.removeAttribute('src');meta.load();
+ const playEl=document.createElement('video');playEl.preload='auto';playEl.playsInline=true;playEl.src=url;
+ let audio=null;
+ if(ac){try{const src=ac.createMediaElementSource(playEl),dest=ac.createMediaStreamDestination();src.connect(dest);audio={ac,dest}}catch(e){console.warn('audio',e)}}
+ const maxP=2,P0=Math.max(1,Math.min(maxP,Math.floor(N/12))),size=Math.ceil(N/P0),chunks=[];
+ for(let k=0;k<P0;k++){const start=k*size,end=Math.min(N,start+size);if(start>=end)break;chunks.push({start,end,lo:k>0?Math.max(0,start-OVERLAP):0})}
+ const ovT=new Float32Array(N);let total=N;
+ for(const c of chunks){const wn=c.start-c.lo;total+=wn;for(let f=c.lo;f<c.start;f++)ovT[f]=(f-c.lo+1)/(wn+1)}
+ V={file,url,vw,vh,full,dur,fps,N,ow,oh,pw,ph,chunks,P:chunks.length,size,ovT,total,mode,scale,tone,masks,maskw:masks[0].width,maskh:masks[0].height,playEl,audio,inflight:[],wait:[],aborted:false,wurl:'',state:null}
+}
+
+/* ---------- 2. layout: filmstrip thumbnails, branches, painter cards ---------- */
+function layout(){
+ const SW=stage.clientWidth,SH=stage.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
+ const margin=Math.max(16,Math.round(SW*.035)),stripW=SW-2*margin;
+ const slotH=clamp(Math.round(SH*.115),54,96),pad=4,th=slotH-2*pad,fw=Math.max(8,Math.round(th*V.vw/V.vh));
+ const K=Math.max(2,Math.min(V.N,clamp(Math.floor(stripW/(fw+10)),3,14))),slotW=stripW/K;
+ const yStrip=26,lanesTop=Math.max(yStrip+slotH+130,Math.round(SH*.40)),lanesH=clamp(Math.round(SH*.27),170,250),laneBottom=lanesTop+lanesH;
+ const ypStrip=laneBottom+Math.max(90,Math.round(SH*.11)),hudTop=ypStrip+slotH+24,laneW=Math.min(240,SW/V.P-16);
+ const laneX=V.chunks.map(c=>margin+((c.start+c.end)/2/V.N)*stripW);
+ const laneOf=[],labels=[];
+ G={SW,SH,dpr,margin,stripW,slotH,pad,th,fw,K,slotW,yStrip,lanesTop,lanesH,laneBottom,ypStrip,hudTop,laneW,laneX,laneOf,labels,lanes:[],lt:[],lb:[],act:new Array(K).fill(0)};
+ for(let g=0;g<K;g++){laneOf.push(chunkOf(Math.floor((g+.5)*V.N/K)));labels.push(fmt((g*V.N/K)/V.fps))}
+}
+const gx=g=>G.margin+(g+.5)*G.slotW;
+function pathTop(g){const x0=gx(g),y0=G.yStrip+G.slotH+2,x1=G.laneX[G.laneOf[g]],y1=G.lanesTop,ym=(y0+y1)/2;return`M${x0.toFixed(1)},${y0} C${x0.toFixed(1)},${ym} ${x1.toFixed(1)},${ym} ${x1.toFixed(1)},${y1}`}
+function pathBottom(g){const x0=G.laneX[G.laneOf[g]],y0=G.laneBottom,x1=gx(g),y1=G.ypStrip-2,ym=(y0+y1)/2;return`M${x0.toFixed(1)},${y0} C${x0.toFixed(1)},${ym} ${x1.toFixed(1)},${ym} ${x1.toFixed(1)},${y1}`}
+function emptyStrip(ctx){
+ ctx.fillStyle='#111';ctx.fillRect(0,0,G.stripW,G.slotH);
+ ctx.fillStyle='#2c2c2c';for(let g=1;g<G.K;g++)ctx.fillRect(g*G.slotW-.5,0,1,G.slotH)
+}
+function drawSlot(ctx,g,t){
+ const x=g*G.slotW,w=G.slotW,ix=x+(w-G.fw)/2;
+ ctx.fillStyle='#111';ctx.fillRect(x+1,0,w-2,G.slotH);
+ ctx.drawImage(t,ix,G.pad,G.fw,G.th);
+ ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(ix,G.pad+G.th-12,G.fw,12);
+ ctx.fillStyle='#fff';ctx.font='9px "Space Mono",monospace';ctx.textBaseline='alphabetic';ctx.fillText(G.labels[g],ix+3,G.pad+G.th-3)
+}
+function buildUI(){
+ layout();
+ const strip=$('#strip'),pstrip=$('#pstrip');
+ G.sx=sizeCanvas(strip,G.stripW,G.slotH);G.px=sizeCanvas(pstrip,G.stripW,G.slotH);
+ strip.style.left=pstrip.style.left=G.margin+'px';strip.style.top=G.yStrip+'px';pstrip.style.top=G.ypStrip+'px';
+ emptyStrip(G.sx);emptyStrip(G.px);
+ const c1=$('#cap1'),c2=$('#cap2');c1.style.left=c2.style.left=G.margin+'px';c1.style.top=(G.yStrip-15)+'px';c2.style.top=(G.ypStrip-15)+'px';
+ const svg=$('#lines');svg.setAttribute('width',G.SW);svg.setAttribute('height',G.SH);svg.setAttribute('viewBox',`0 0 ${G.SW} ${G.SH}`);
+ let html='';for(let g=0;g<G.K;g++)html+=`<path class="lt" pathLength="1" d="${pathTop(g)}"/>`;
+ for(let g=0;g<G.K;g++)html+=`<path class="lb" pathLength="1" d="${pathBottom(g)}"/>`;
+ svg.innerHTML=html;const all=Array.from(svg.children);G.lt=all.slice(0,G.K);G.lb=all.slice(G.K);
+ const lanes=$('#lanes');lanes.innerHTML='';
+ for(let k=0;k<V.P;k++){
+  const el=document.createElement('div');el.className='lane';
+  el.style.width=G.laneW+'px';el.style.height=G.lanesH+'px';
+  el.style.left=clamp(G.laneX[k]-G.laneW/2,4,G.SW-G.laneW-4)+'px';el.style.top=G.lanesTop+'px';
+  el.innerHTML=`<div class="lh"><span>PAINTER ${k+1}</span><i class="dot"></i></div><canvas class="lc" width="${PV_W}" height="${Math.round(PV_W*V.oh/V.ow)}"></canvas><div class="lf">waiting…</div><div class="bar"><i></i></div>`;
+  lanes.appendChild(el);
+  const cv=el.querySelector('canvas');cv.style.height=(G.lanesH-96)+'px';
+  G.lanes.push({el,canvas:cv,ctx:cv.getContext('2d'),text:el.querySelector('.lf'),bar:el.querySelector('.bar i')})
+ }
+ const avail=Math.max(90,G.lanesTop-(G.yStrip+G.slotH)-44),asp=V.vw/V.vh;let hh=Math.min(300,avail),hw=hh*asp;if(hw>G.SW*.4){hw=G.SW*.4;hh=hw/asp}
+ const hero=$('#hero'),hy=(G.yStrip+G.slotH+G.lanesTop)/2-hh/2;
+ hero.style.display='block';hero.style.opacity='1';hero.style.transform='scale(1)';
+ hero.style.width=hw+'px';hero.style.height=hh+'px';hero.style.left=(G.SW-hw)/2+'px';hero.style.top=hy+'px';
+ G.hero={cx:G.SW/2,cy:hy+hh/2,w:hw,h:hh};
+ $('#heroLabel').textContent=`${V.N} FRAMES · ${V.dur.toFixed(1)} S`;
+ const hud=$('#hud');hud.style.display='block';hud.style.top=G.hudTop+'px';$('#hudText').textContent='';$('#hudBar i').style.width='0';
+ $('#drop').classList.add('gone');
+ strip.classList.add('show');pstrip.classList.add('show');c1.classList.add('show');c2.classList.add('show');
+ $('#cancel').hidden=false
+}
+
+/* ---------- 3. frames fly out of the video card into their filmstrip slot ---------- */
+function emitFly(job,f,fc){
+ const st=job.state,g=grp(f),el=document.createElement('canvas');el.className='fly';el.width=G.fw;el.height=G.th;
+ el.getContext('2d').drawImage(fc,0,0,G.fw,G.th);el.style.width=G.fw+'px';el.style.height=G.th+'px';
+ const H0=G.hero,s0=Math.max(1,H0.w/G.fw*.9),rot=(Math.random()-.5)*14;
+ el.style.transform=`translate(${H0.cx-G.fw*s0/2}px,${H0.cy-G.th*s0/2}px) rotate(${rot}deg) scale(${s0})`;
+ stage.appendChild(el);
+ const tx=G.margin+g*G.slotW+(G.slotW-G.fw)/2,ty=G.yStrip+G.pad;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.transform=`translate(${tx}px,${ty}px) rotate(0deg) scale(1)`}));
+ setTimeout(()=>{
+  if(job.aborted)return;
+  drawSlot(G.sx,g,el);G.lt[g].classList.add('on');el.style.opacity='0';setTimeout(()=>el.remove(),300)
+ },760);
+ st.emitted++;
+ const p=st.emitted/V.N,h=$('#hero');
+ $('#heroLabel').textContent=`SPLITTING INTO FRAMES · ${st.emitted} / ${V.N}`;
+ h.style.transform=`scale(${1-.4*p})`;if(st.emitted>=V.N)h.style.opacity='0'
+}
+
+/* ---------- 4. one feeder per chunk: decode frames and hand them to a painter ---------- */
+async function feed(job,k){
+ const c=job.chunks[k],vid=document.createElement('video');
+ vid.muted=true;vid.preload='auto';vid.playsInline=true;vid.src=job.url;
+ await new Promise((res,rej)=>{vid.onloadeddata=res;vid.onerror=()=>rej(new Error('Could not decode the video'))});
+ const fc=document.createElement('canvas');fc.width=job.pw;fc.height=job.ph;
+ const fx=fc.getContext('2d',{willReadFrequently:true});
+ for(let f=c.lo;f<c.end;f++){
+  if(job.aborted)break;
+  while(job.inflight[k]>=2){await new Promise(r=>{job.wait[k]=r});if(job.aborted)break}
+  if(job.aborted)break;
+  const t1=performance.now();
+  await seekTo(vid,(f+.5)/job.fps);
+  if(job.aborted)break;
+  fx.drawImage(vid,0,0,job.pw,job.ph);
+  const id=fx.getImageData(0,0,job.pw,job.ph),mask=job.masks[f].data.slice(),warm=f<c.start;
+  job.inflight[k]++;
+  workers[k].postMessage({type:'frame',index:f,warm,buffer:id.data.buffer,maskBuffer:mask.buffer,maskw:job.maskw,maskh:job.maskh},[id.data.buffer,mask.buffer]);
+  if(!warm)emitFly(job,f,fc);
+  const dt=performance.now()-t1;if(dt<60)await sleep(60-dt)
+ }
+ vid.removeAttribute('src');vid.load()
+}
+
+/* ---------- 5. results coming back from the painters ---------- */
+function onWorkerMsg(job,k,d){
+ if(job.aborted)return;
+ const st=job.state;
+ if(d.type==='preview'){
+  const L=G.lanes[k],b=d.bitmap;
+  if(L.canvas.width!==b.width||L.canvas.height!==b.height){L.canvas.width=b.width;L.canvas.height=b.height}
+  L.ctx.drawImage(b,0,0);
+  L.el.classList.add('show','busy');
+  L.text.textContent=`${d.warm?'warm-up · ':''}frame ${d.index+1} · brush layer ${d.layer+1}/4`;
+  L.bar.style.width=((d.layer+1)*25)+'%';
+  if(!d.warm){
+   const g=grp(d.index);
+   if(d.layer===0){G.act[g]++;G.lt[g].classList.add('act')}
+   if(d.layer===3){const t=document.createElement('canvas');t.width=G.fw;t.height=G.th;t.getContext('2d').drawImage(b,0,0,G.fw,G.th);drawSlot(G.px,g,t)}
+  }
+  b.close();return
+ }
+ if(d.type==='done'){
+  job.inflight[k]--;const w=job.wait[k];if(w){job.wait[k]=null;w()}
+  (d.warm?st.warm:st.final)[d.index]=d.blob;st.got++;
+  if(!d.warm){
+   const g=grp(d.index);st.painted++;
+   G.act[g]=Math.max(0,G.act[g]-1);if(!G.act[g])G.lt[g].classList.remove('act');
+   const lb=G.lb[g];lb.style.stroke=`rgb(${d.avg[0]},${d.avg[1]},${d.avg[2]})`;lb.classList.add('on')
+  }
+  const el=(performance.now()-st.t0)/1000,fps=st.painted/Math.max(.1,el),eta=Math.max(0,Math.round((V.N-st.painted)/Math.max(.1,fps)));
+  $('#hudText').textContent=`PAINTED ${st.painted} / ${V.N} FRAMES · ${fps.toFixed(1)} FPS · ETA ${eta}S · ${V.P} PAINTERS`;
+  $('#hudBar i').style.width=(st.painted/V.N*100)+'%';setStatus(`PAINTING ${Math.round(st.painted/V.N*100)}%`);
+  if(st.got>=V.total&&job.allDone)job.allDone();
+  return
+ }
+ if(d.type==='error'){console.error(d.message);toast('A painter failed: '+d.message);resetUI()}
+}
+
+/* ---------- 6. assemble: blend seams, then record in sync with the audio ---------- */
+async function bakeSeams(job){
+ const A=job.state.final,B=job.state.warm,c=document.createElement('canvas');c.width=V.ow;c.height=V.oh;
+ const x=c.getContext('2d');
+ for(let f=0;f<V.N;f++){
+  const t=V.ovT[f];if(!(t>0)||!A[f]||!B[f])continue;
+  const [a,b]=await Promise.all([createImageBitmap(A[f]),createImageBitmap(B[f])]);
+  x.globalAlpha=1;x.drawImage(a,0,0,V.ow,V.oh);x.globalAlpha=t;x.drawImage(b,0,0,V.ow,V.oh);x.globalAlpha=1;
+  a.close();b.close();
+  A[f]=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+  if(job.aborted)return
+ }
+}
+async function recordWithMediabunny(job,oc,ox){
+ const mb=window.Mediabunny;
+ if(!mb||!mb.Output||!mb.CanvasSource||!mb.BufferTarget||!mb.Input||!mb.EncodedAudioPacketSource)throw new Error('Mediabunny is unavailable');
+ const input=new mb.Input({source:new mb.BlobSource(V.file),formats:mb.ALL_FORMATS});
+ const audioTrack=await input.getPrimaryAudioTrack();
+ const audioCodec=audioTrack?await audioTrack.getCodec():null;
+ let format=new mb.Mp4OutputFormat(),codec='avc',ext='mp4';
+ if(audioCodec&&!format.getSupportedAudioCodecs().includes(audioCodec)){
+  const webm=new mb.WebMOutputFormat();
+  if(!webm.getSupportedAudioCodecs().includes(audioCodec)){input.dispose();throw new Error(`Cannot preserve the source audio codec: ${audioCodec}`)}
+  format=webm;codec='vp9';ext='webm'
+ }
+ const target=new mb.BufferTarget();
+ const quality=new mb.Quality({bitrate:Math.min(12e6,Math.max(8e6,V.ow*V.oh*V.fps*.3))});
+ const videoSource=new mb.CanvasSource(oc,{codec,quality});
+ const output=new mb.Output({format,target});
+ output.addVideoTrack(videoSource);
+ const audioSource=audioTrack?new mb.EncodedAudioPacketSource(audioCodec):null;
+ if(audioSource)output.addAudioTrack(audioSource);
+ try{
+  await output.start();
+  const copyAudio=async()=>{
+   if(!audioTrack||!audioSource)return;
+   const decoderConfig=await audioTrack.getDecoderConfig();
+   if(!decoderConfig)throw new Error('Could not read the original audio configuration');
+   const sink=new mb.EncodedPacketSink(audioTrack);
+   let first=true;
+   for await(const packet of sink.packets()){
+    if(job.aborted||packet.timestamp>=V.dur)break;
+    await audioSource.add(packet,first?{decoderConfig}:undefined);
+    first=false
+   }
+   audioSource.close()
+  };
+  const copyVideo=async()=>{
+   const A=job.state.final;
+   for(let i=0;i<V.N;i++){
+    if(job.aborted)return;
+    if(!A[i])throw new Error(`Painted frame ${i+1} is missing`);
+    const bitmap=await createImageBitmap(A[i]);
+    ox.drawImage(bitmap,0,0,V.ow,V.oh);
+    await videoSource.add(i/V.fps,Math.min(1/V.fps,V.dur-i/V.fps));
+    bitmap.close();
+    if((i&7)===0)$('#hudBar i').style.width=Math.min(100,(i+1)/V.N*100)+'%'
+   }
+   videoSource.close()
+  };
+  await Promise.all([copyAudio(),copyVideo()]);
+  if(job.aborted){await output.cancel();return null}
+  await output.finalize();
+  if(!target.buffer)throw new Error('Mediabunny did not produce an output buffer');
+  return {blob:new Blob([target.buffer],{type:ext==='mp4'?'video/mp4':'video/webm'}),ext}
+ }catch(error){
+  if(output.state!=='finalized'&&output.state!=='canceled')await output.cancel();
+  throw error
+ }finally{
+  input.dispose()
+ }
+}
+async function recordFinal(job){
+ setStatus('ASSEMBLING…');$('#hudText').textContent='SMOOTHING SEAMS BETWEEN PAINTERS…';$('#hudBar i').style.width='0';
+ await bakeSeams(job);
+ if(job.aborted)return;
+ $('#hudText').textContent='ENCODING EVERY PAINTED FRAME · KEEP THIS TAB OPEN';
+ stage.classList.add('recording');
+ const oc=$('#outCanvas');oc.width=V.ow;oc.height=V.oh;
+ const s=Math.min(G.SW*.8/V.ow,G.SH*.70/V.oh);oc.style.width=Math.round(V.ow*s)+'px';oc.style.height=Math.round(V.oh*s)+'px';oc.style.opacity='1';
+ const ox=oc.getContext('2d');ox.fillStyle='#f5f0df';ox.fillRect(0,0,V.ow,V.oh);
+ let blob,ext='webm';
+ try{
+  const encoded=await recordWithMediabunny(job,oc,ox);
+  if(!encoded){return}
+  blob=encoded.blob;ext=encoded.ext;
+ }catch(mbError){
+  console.warn('Mediabunny export unavailable, falling back to MediaRecorder',mbError);
+  if(typeof MediaRecorder==='undefined'||!oc.captureStream){throw new Error('This browser cannot export video')}
+  const stream=oc.captureStream(30);
+  if(V.audio)for(const t of V.audio.dest.stream.getAudioTracks())stream.addTrack(t);
+  const mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:8e6}:{videoBitsPerSecond:8e6});
+  const parts=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+  const stopped=new Promise(r=>{rec.onstop=r});
+  const v=V.playEl;v.pause();if(v.currentTime>.05)await seekTo(v,0);
+  const A=job.state.final,bmp=new Map(),pending=new Set();
+  const want=i=>{if(i<0||i>=V.N||!A[i]||bmp.has(i)||pending.has(i))return;pending.add(i);createImageBitmap(A[i]).then(b=>{pending.delete(i);bmp.set(i,b)}).catch(()=>pending.delete(i))};
+  for(let i=0;i<Math.min(V.N,16);i++)want(i);
+  const tw=performance.now();
+  while(performance.now()-tw<4000&&!(bmp.has(0)&&bmp.has(Math.min(V.N-1,7))))await sleep(30);
+  rec.start(250);
+  let usePerf=false;
+  try{await v.play()}catch(e){usePerf=true;toast('Original audio could not be played — the video will be silent')}
+  const t0=performance.now();let lastIdx=-1;
+  await new Promise(resolve=>{
+   const tick=()=>{
+    if(job.aborted){resolve();return}
+    const t=usePerf?(performance.now()-t0)/1000:v.currentTime,idx=Math.min(V.N-1,Math.floor(t*V.fps));
+    for(let k=0;k<18;k++)want(idx+k);
+    const b=bmp.get(idx);
+    if(b&&idx!==lastIdx){ox.drawImage(b,0,0,V.ow,V.oh);lastIdx=idx}
+    for(const key of Array.from(bmp.keys()))if(key<idx-1){const o=bmp.get(key);if(o&&o.close)o.close();bmp.delete(key)}
+    if((idx&3)===0)$('#hudBar i').style.width=Math.min(100,t/V.dur*100)+'%';
+    if(t>=V.dur-.04||(!usePerf&&v.ended)){resolve();return}
+    requestAnimationFrame(tick)
+   };
+   tick()
+  });
+  v.pause();if(rec.state!=='inactive')rec.stop();
+  await stopped;
+  for(const b of bmp.values())try{b.close()}catch(e){}
+  if(job.aborted)return;
+  blob=new Blob(parts,{type:mime||'video/webm'});ext=/mp4/.test(mime)?'mp4':'webm';
+ }
+ resultUrl=URL.createObjectURL(blob);
+ $('#resVideo').src=resultUrl;$('#dl').href=resultUrl;$('#dl').download=`morphogen-painted.${ext}`;
+ $('#resInfo').textContent=`${V.ow}×${V.oh} · ${V.dur.toFixed(1)} s · ${ext.toUpperCase()}`+(ext==='webm'?' · convert to MP4 for Instagram if needed':'');
+ stage.classList.remove('recording');
+ $('#result').classList.add('show');$('#resVideo').play().catch(()=>{});
+ $('#cancel').hidden=true;setStatus('✓ DONE')
+}
+
+/* ---------- 7. the whole job ---------- */
+async function run(job){
+ const st=job.state={final:new Array(V.N).fill(null),warm:new Array(V.N).fill(null),got:0,painted:0,emitted:0,t0:performance.now()};
+ job.inflight=job.chunks.map(()=>0);job.wait=job.chunks.map(()=>null);
+ job.wurl=URL.createObjectURL(new Blob([$('#workerSrc').textContent],{type:'text/javascript'}));
+ workers=job.chunks.map((c,k)=>{
+  const w=new Worker(job.wurl);
+  w.onmessage=e=>onWorkerMsg(job,k,e.data);
+  w.onerror=e=>{console.error(e);if(!job.aborted){toast('A painting worker crashed');resetUI()}};
+  w.postMessage({type:'init',pw:job.pw,ph:job.ph,ow:job.ow,oh:job.oh,maskw:job.maskw,maskh:job.maskh,mode:job.mode,pvw:PV_W,tone:job.tone,scale:job.scale});
+  return w
+ });
+ setStatus('SPLITTING INTO FRAMES…');
+ await Promise.all(job.chunks.map((c,k)=>feed(job,k)));
+ if(job.aborted)return;
+ setStatus('PAINTING…');
+ await new Promise(res=>{job.allDone=res;if(st.got>=job.total)res()});
+ if(job.aborted)return;
+ for(const w of workers){try{w.terminate()}catch(e){}}workers=[];
+ $$('.lane').forEach(l=>l.classList.remove('busy'));
+ await recordFinal(job)
+}
+async function startJob(file){
+ if(busy){toast('Finish or cancel the current video first');return}
+ if(!file||!/^video\//.test(file.type)){toast('Please choose a video file');return}
+ if(typeof OffscreenCanvas==='undefined'||!window.Worker){toast('This browser cannot paint off the main thread — use a recent Chrome, Edge or Safari');return}
+ busy=true;
+ let ac=null;try{ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.resume)ac.resume()}catch(e){ac=null}
+ let job=null;
+ try{
+  setStatus('READING VIDEO…');
+  await prepare(file,ac);job=V;
+  buildUI();
+  await run(job)
+ }catch(err){
+  if(!job||!job.aborted){console.error(err);toast(err.message||'Something went wrong');resetUI()}
+ }
+}
+function resetUI(){
+ if(V){V.aborted=true;try{URL.revokeObjectURL(V.url)}catch(e){}if(V.wurl){try{URL.revokeObjectURL(V.wurl)}catch(e){}}
+  if(V.playEl){V.playEl.pause();V.playEl.removeAttribute('src')}if(V.audio&&V.audio.ac){try{V.audio.ac.close()}catch(e){}}}
+ for(const w of workers){try{w.terminate()}catch(e){}}workers=[];
+ if(resultUrl){try{URL.revokeObjectURL(resultUrl)}catch(e){}resultUrl=''}
+ $$('.fly').forEach(e=>e.remove());
+ $('#lines').innerHTML='';$('#lanes').innerHTML='';
+ $('#strip').classList.remove('show');$('#pstrip').classList.remove('show');$('#cap1').classList.remove('show');$('#cap2').classList.remove('show');
+ $('#hero').style.display='none';$('#outCanvas').style.opacity='0';
+ $('#result').classList.remove('show');$('#resVideo').removeAttribute('src');
+ stage.classList.remove('recording');$('#hud').style.display='none';$('#cancel').hidden=true;
+ $('#drop').classList.remove('gone');setStatus('READY');V=null;busy=false
+}
+
+/* ---------- wiring ---------- */
+$('#drop').addEventListener('click',()=>{if(!busy)$('#file').click()});
+$('.modes').addEventListener('click',e=>e.stopPropagation());
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)startJob(f)});
+document.addEventListener('dragover',e=>{e.preventDefault();if(!busy)$('#drop').classList.add('over')});
+document.addEventListener('dragleave',e=>{if(e.relatedTarget===null)$('#drop').classList.remove('over')});
+document.addEventListener('drop',e=>{e.preventDefault();$('#drop').classList.remove('over');const f=e.dataTransfer.files[0];if(f)startJob(f)});
+$('#cancel').addEventListener('click',resetUI);
+$('#again').addEventListener('click',resetUI);
+})();
+</script>
+</body>
+</html>
