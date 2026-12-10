@@ -1,6 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Z3T2DFL2FB"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-Z3T2DFL2FB');
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
@@ -1698,10 +1707,8 @@ function scheduleAnalysis(){
  analysisTimer=setTimeout(()=>{analysisTimer=0;if(analysisBusy)analysisPending=true;else analyze()},300)
 }
 function drawRecordPaper(alpha){
- recordCtx.save();recordCtx.globalAlpha=alpha;recordCtx.fillStyle='#f5f0df';recordCtx.fillRect(0,0,recordCanvas.width,recordCanvas.height);
- const {x,y,w,h}=cameraRect;
- for(const layer of [ghostCanvas,colorCanvas,inkCanvas])if(layer?.width&&layer.height)recordCtx.drawImage(layer,x,y,w,h,0,0,recordCanvas.width,recordCanvas.height);
- if($('#paperGrain').checked)recordCtx.drawImage(paperCanvas,0,0,recordCanvas.width,recordCanvas.height);
+ recordCtx.save();recordCtx.globalAlpha=alpha;
+ recordCtx.drawImage(cameraCanvas,0,0,recordCanvas.width,recordCanvas.height);
  recordCtx.drawImage(penCanvas,0,0,recordCanvas.width,recordCanvas.height);recordCtx.restore()
 }
 function drawRecordGrid(alpha){recordCtx.globalAlpha=alpha;recordCtx.drawImage(gridCanvas,0,0,recordCanvas.width,recordCanvas.height)}
